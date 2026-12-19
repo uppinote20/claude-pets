@@ -384,7 +384,11 @@ test('Pet Quest stages are whole maps: equal rows, known tiles, a flag', () => {
   }
 })
 
-/** Searches for presses that clear a stage, a few hundred runs abreast: the stage is fair if one does. */
+/**
+ * Searches for presses that clear a stage, two hundred runs abreast: the stage is fair if one does.
+ * The width is what the test runner's 5 s limit affords on a CI runner, which is about 1.6 times
+ * slower than a laptop: at 400 the longest stage took 6.5 s there and timed out.
+ */
 function clears(index: number): boolean {
   let beam: Quest[] = [jumpQuest(newQuest(index, 80))]
 
@@ -411,7 +415,7 @@ function clears(index: number): boolean {
         }
       }
     }
-    beam = [...next.values()].sort((a, b) => b.x - a.x || b.snacks - a.snacks).slice(0, 400)
+    beam = [...next.values()].sort((a, b) => b.x - a.x || b.snacks - a.snacks).slice(0, 200)
   }
 
   return false
