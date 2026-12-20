@@ -1,6 +1,7 @@
 {
   "sync": [
     "test",
-    "handbook"
+    "handbook",
+    "simplify"
   ]
 }
