@@ -15,8 +15,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 1
 
       # Installs read the version from the manifests, so a tag that disagrees with them
       # would publish notes for a version nobody can install.
