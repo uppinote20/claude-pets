@@ -8,6 +8,11 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Shared with release-drafter.yml, which rewrites the draft's whole body.
+    concurrency:
+      group: release-drafter-publish
+      queue: max
     permissions:
       contents: write
 
@@ -38,8 +43,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          # Find existing draft release created by release-drafter
-          draft_tag=$(gh release list --json tagName,isDraft -q '.[] | select(.isDraft) | .tagName' | head -1)
+          # The draft for this tag wins: a PR merged right after the tag push may already have
+          # started the next draft, so there can be two. Otherwise take the newest.
+          drafts=$(gh release list --json tagName,isDraft,createdAt \
+            -q 'sort_by(.createdAt) | reverse | .[] | select(.isDraft) | .tagName')
+          draft_tag=$(grep -m1 -xF -- "${TAG%%+*}" <<< "$drafts" || head -1 <<< "$drafts")
 
           if [ -n "$draft_tag" ]; then
             # Update draft: set correct tag, title, and publish
