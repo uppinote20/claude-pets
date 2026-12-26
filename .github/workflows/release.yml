@@ -6,21 +6,15 @@ on:
       - "v*"
 
 jobs:
-  publish:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Shared with release-drafter.yml, which rewrites the draft's whole body.
-    concurrency:
-      group: release-drafter-publish
-      queue: max
     permissions:
-      contents: write
+      contents: read
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 1
 
       # Installs read the version from the manifests, so a tag that disagrees with them
       # would publish notes for a version nobody can install.
@@ -37,24 +31,10 @@ jobs:
             fi
           done
 
-      - name: Publish draft release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          # The draft for this tag wins: a PR merged right after the tag push may already have
-          # started the next draft, so there can be two. Otherwise take the newest.
-          drafts=$(gh release list --json tagName,isDraft,createdAt \
-            -q 'sort_by(.createdAt) | reverse | .[] | select(.isDraft) | .tagName')
-          draft_tag=$(grep -m1 -xF -- "${TAG%%+*}" <<< "$drafts" || head -1 <<< "$drafts")
-
-          if [ -n "$draft_tag" ]; then
-            # Update draft: set correct tag, title, and publish
-            gh release edit "$draft_tag" --tag "$TAG" --title "$TAG" --draft=false
-            echo "Published draft release as $TAG"
-          else
-            # No draft exists — create and publish a minimal release
-            gh release create "$TAG" --title "$TAG" --generate-notes
-            echo "Created new release $TAG (no draft found)"
-          fi
+  # The logic is shared: https://github.com/uppinote20/release-notes. Fix it there, not here.
+  release:
+    needs: check
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: uppinote20/release-notes/.github/workflows/publish.yml@v1
